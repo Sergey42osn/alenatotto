@@ -17,6 +17,10 @@ const io = socketIo(server, {
 app.use(cors()); // Разрешаем запросы с любого origin (для разработки)
 app.use(express.json()); // Чтобы сервер мог читать JSON из тела запросов
 
+app.get('/api/services', (req, res) => {
+  res.json({ message: 'retur servises' });
+});
+
 // Простой тестовый REST API endpoint
 app.get('/api/test', (req, res) => {
   res.json({ message: 'Сервер работает! Ура!' });
