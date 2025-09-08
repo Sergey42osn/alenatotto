@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import HomePage from '@/views/HomePage.vue'
 import ServiceSelection from '@/views/ServiceSelection.vue'
 import TimeSelection from '@/views/TimeSelection.vue'
+import SrviceTimeSelection from '@/views/service/ServiceTimeSelection.vue'
 
 const routes = [
   {
@@ -21,6 +22,12 @@ const routes = [
     name: 'TimeSelection',
     component: TimeSelection,
     meta: { title: 'Выбор времени' }
+  },
+  {
+    path: '/service/time',
+    name: 'SrviceTimeSelection',
+    component: SrviceTimeSelection,
+    meta: { title: 'Выбор времени услуги' }
   }
 ]
 
