@@ -1,91 +1,149 @@
 <template>
-  <div class="service-selection-page">
+  <div class="service-page">
     <div class="page-header">
       <h1>Выбор услуги</h1>
       <router-link to="/" class="back-btn">← Назад</router-link>
     </div>
 
-    <div class="services-grid">
+    <!-- Состояние загрузки -->
+    <div v-if="loading" class="loading-state">
+      <div class="spinner"></div>
+      <p>Загрузка услуг...</p>
+    </div>
+
+    <!-- Состояние ошибки -->
+    <div v-else-if="error" class="error-state">
+      <p>❌ Ошибка при загрузке услуг</p>
+      <p>{{ error }}</p>
+      <button @click="fetchServices" class="retry-btn">Повторить попытку</button>
+    </div>
+
+    <!-- Успешная загрузка -->
+    <div v-else class="services-list">
       <div 
         v-for="service in services" 
         :key="service.id"
-        class="service-card"
-        :class="{ selected: isSelected(service) }"
+        class="service-item"
+        :class="{ selected: selectedService === service.id }"
         @click="selectService(service)"
       >
         <h3>{{ service.name }}</h3>
-        <p class="service-description">{{ service.description }}</p>
-        <span class="service-price">{{ service.price }} ₽</span>
-        <div v-if="isSelected(service)" class="selected-badge">✓</div>
+        <p class="description">{{ service.description }}</p>
+        <div class="service-details">
+          <span class="price">{{ service.price }} ₽</span>
+          <span class="duration">{{ service.duration }} мин</span>
+        </div>
+        <div v-if="selectedService === service.id" class="selected-badge">✓</div>
       </div>
     </div>
 
-    <div class="action-buttons">
-      <button @click="goBack" class="secondary-btn">Отмена</button>
+    <!-- Кнопка продолжения -->
+    <div v-if="!loading && !error" class="action-buttons">
       <button 
-        @click="confirmSelection" 
-        class="primary-btn"
+        @click="continueToTime"
         :disabled="!selectedService"
+        class="continue-btn"
       >
-        Продолжить
+        Продолжить к выбору времени
       </button>
     </div>
   </div>
 </template>
 
-<script setup>
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+<script>
 
-const router = useRouter()
-const selectedService = ref(null)
+import axios from 'axios'
 
-const services = [
-  {
-    id: 1,
-    name: 'Стрижка',
-    description: 'Мужская стрижка с укладкой',
-    price: 1500,
-    duration: '1 час'
+export default {
+  name: 'ServiceSelection',
+  data() {
+    return {
+      loading: false,
+      error: null,
+      services: [],
+      selectedService: null
+    }
   },
-  {
-    id: 2,
-    name: 'Окрашивание',
-    description: 'Окрашивание волос премиум-краской',
-    price: 3000,
-    duration: '2 часа'
+  async mounted() {
+    await this.fetchServices()
   },
-  {
-    id: 3,
-    name: 'Маникюр',
-    description: 'Классический маникюр с покрытием',
-    price: 2000,
-    duration: '1.5 часа'
+  methods: {
+    async fetchServices() {
+      this.loading = true
+      this.error = null
+      
+      try {
+        // Используем axios вместо fetch
+        const response = await axios.get('http://localhost:3000/services')
+        this.services = response.data
+        
+      } catch (err) {
+        console.error('Ошибка загрузки услуг:', err)
+        this.error = 'Не удалось загрузить список услуг'
+        this.services = this.getFallbackServices()
+      } finally {
+        this.loading = false
+      }
+    },
+
+    // Fallback данные на случай ошибки API
+    getFallbackServices() {
+      return [
+        {
+          id: 1,
+          name: 'Стрижка',
+          description: 'Профессиональная стрижка волос',
+          price: 1500,
+          duration: 60
+        },
+        {
+          id: 2,
+          name: 'Окрашивание',
+          description: 'Окрашивание волос премиум-краской',
+          price: 3000,
+          duration: 120
+        },
+        {
+          id: 3,
+          name: 'Маникюр',
+          description: 'Классический маникюр с покрытием',
+          price: 2000,
+          duration: 90
+        },
+        {
+          id: 4,
+          name: 'Педикюр',
+          description: 'Комплексный уход за стопами',
+          price: 2500,
+          duration: 75
+        },
+        {
+          id: 5,
+          name: 'Массаж',
+          description: 'Расслабляющий массаж спины',
+          price: 3500,
+          duration: 60
+        }
+      ]
+    },
+
+    selectService(service) {
+      this.selectedService = service.id
+      // Сохраняем выбранную услугу в localStorage или store
+      localStorage.setItem('selectedService', JSON.stringify(service))
+    },
+
+    continueToTime() {
+      if (this.selectedService) {
+        this.$router.push('/time')
+      }
+    }
   }
-]
-
-const isSelected = (service) => {
-  return selectedService.value?.id === service.id
-}
-
-const selectService = (service) => {
-  selectedService.value = service
-}
-
-const confirmSelection = () => {
-  if (selectedService.value) {
-    localStorage.setItem('selectedService', JSON.stringify(selectedService.value))
-    router.push('/')
-  }
-}
-
-const goBack = () => {
-  router.push('/')
 }
 </script>
 
 <style scoped>
-.service-selection-page {
+.service-page {
   max-width: 800px;
   margin: 0 auto;
   padding: 20px;
@@ -101,17 +159,12 @@ const goBack = () => {
   border-bottom: 2px solid #eee;
 }
 
-.page-header h1 {
-  color: #2c3e50;
-  margin: 0;
-}
-
 .back-btn {
   color: #3498db;
   text-decoration: none;
-  font-weight: 600;
+  font-weight: bold;
   padding: 10px 15px;
-  border-radius: 8px;
+  border-radius: 5px;
   transition: background-color 0.3s ease;
 }
 
@@ -119,49 +172,101 @@ const goBack = () => {
   background-color: #ecf0f1;
 }
 
-.services-grid {
+/* Стили для состояний загрузки и ошибки */
+.loading-state,
+.error-state {
+  text-align: center;
+  padding: 60px 20px;
+}
+
+.spinner {
+  width: 40px;
+  height: 40px;
+  border: 4px solid #f3f3f3;
+  border-top: 4px solid #3498db;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin: 0 auto 20px;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.error-state {
+  color: #e74c3c;
+}
+
+.retry-btn {
+  padding: 10px 20px;
+  background-color: #e74c3c;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  margin-top: 15px;
+}
+
+.retry-btn:hover {
+  background-color: #c0392b;
+}
+
+/* Стили для списка услуг */
+.services-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
   gap: 20px;
   margin-bottom: 40px;
 }
 
-.service-card {
+.service-item {
   position: relative;
   padding: 25px;
   border: 2px solid #ddd;
-  border-radius: 15px;
+  border-radius: 12px;
   cursor: pointer;
   transition: all 0.3s ease;
   background: white;
 }
 
-.service-card:hover {
+.service-item:hover {
   border-color: #3498db;
   transform: translateY(-2px);
-  box-shadow: 0 5px 15px rgba(52, 152, 219, 0.2);
+  box-shadow: 0 4px 15px rgba(52, 152, 219, 0.2);
 }
 
-.service-card.selected {
+.service-item.selected {
   border-color: #27ae60;
   background-color: #f8fff9;
 }
 
-.service-card h3 {
+.service-item h3 {
   color: #2c3e50;
   margin-bottom: 10px;
+  font-size: 1.3em;
 }
 
-.service-description {
+.description {
   color: #7f8c8d;
   margin-bottom: 15px;
   line-height: 1.5;
 }
 
-.service-price {
+.service-details {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.price {
   font-weight: bold;
   color: #27ae60;
   font-size: 1.2em;
+}
+
+.duration {
+  color: #95a5a6;
+  font-size: 0.9em;
 }
 
 .selected-badge {
@@ -179,43 +284,68 @@ const goBack = () => {
   font-weight: bold;
 }
 
+/* Кнопка продолжения */
 .action-buttons {
-  display: flex;
-  gap: 15px;
-  justify-content: flex-end;
-  padding-top: 20px;
-  border-top: 2px solid #eee;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: white;
+  padding: 20px;
+  box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+  text-align: center;
 }
 
-.primary-btn, .secondary-btn {
+.continue-btn {
   padding: 15px 30px;
-  border: none;
-  border-radius: 10px;
-  font-size: 1.1em;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.primary-btn {
   background-color: #27ae60;
   color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 1.1em;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
 }
 
-.primary-btn:hover:not(:disabled) {
+.continue-btn:hover:not(:disabled) {
   background-color: #229954;
 }
 
-.primary-btn:disabled {
-  background-color: #95a5a6;
+.continue-btn:disabled {
+  background-color: #bdc3c7;
   cursor: not-allowed;
 }
 
-.secondary-btn {
-  background-color: #bdc3c7;
-  color: #2c3e50;
-}
-
-.secondary-btn:hover {
-  background-color: #95a5a6;
+/* Адаптивность */
+@media (max-width: 768px) {
+  .service-page {
+    padding: 15px;
+  }
+  
+  .page-header {
+    flex-direction: column;
+    gap: 15px;
+    text-align: center;
+  }
+  
+  .service-item {
+    padding: 20px;
+  }
+  
+  .service-details {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  
+  .action-buttons {
+    padding: 15px;
+  }
+  
+  .continue-btn {
+    width: 100%;
+    padding: 12px;
+  }
 }
 </style>
