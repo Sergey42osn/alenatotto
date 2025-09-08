@@ -16,7 +16,6 @@
         <router-link 
           to="/time" 
           class="nav-button time-btn"
-          :class="{ disabled: !selectedService }"
         >
           <span class="btn-icon">⏰</span>
           <span class="btn-text">Выбрать время</span>
@@ -67,14 +66,6 @@ const getSelectedServiceName = () => {
 const clearSelection = () => {
   selectedService.value = null
   localStorage.removeItem('selectedService')
-}
-
-// Блокировка перехода если услуга не выбрана
-const handleTimeNavigation = (event) => {
-  if (!selectedService.value) {
-    event.preventDefault()
-    alert('Сначала выберите услугу!')
-  }
 }
 </script>
 
@@ -140,19 +131,6 @@ const handleTimeNavigation = (event) => {
 .time-btn:hover {
   border-color: #e74c3c;
   color: #e74c3c;
-}
-
-.nav-button.disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-  background-color: #f8f9fa;
-}
-
-.nav-button.disabled:hover {
-  transform: none;
-  box-shadow: 0 8px 25px rgba(0,0,0,0.15);
-  border-color: transparent;
-  color: #333;
 }
 
 .btn-icon {
