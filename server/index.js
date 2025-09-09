@@ -2,43 +2,142 @@ const express = require('express');
 const http = require('http');
 const socketIo = require('socket.io');
 const cors = require('cors');
-//const User = require('../models/User');
-const pool = require('./database');
+const pool = require('./database'); // Предполагается, что этот файл настроен
 
 const app = express();
 const server = http.createServer(app);
 
-// Настройка CORS для Socket.io и Express
+// Настройка CORS для Express
+app.use(cors({
+    origin: "http://localhost:5173",
+    methods: ["GET", "POST", "PUT", "DELETE"],
+    credentials: true
+}));
+
+app.use(express.json());
+
+// Настройка CORS для Socket.io
 const io = socketIo(server, {
     cors: {
-        origin: "http://localhost:5173", // URL вашего Vue-приложения
-        methods: ["GET", "POST"]
+        origin: "http://localhost:5173",
+        methods: ["GET", "POST"],
+        credentials: true
     }
 });
 
-app.use(cors()); // Разрешаем запросы с любого origin (для разработки)
-app.use(express.json()); // Чтобы сервер мог читать JSON из тела запросов
-
-/*app.use((req, res, next) => {
-    req.db = pool;
-    next();
-});*/
-
+// Получение всех пользователей
 app.get('/api/users', async (req, res) => {
-
-    res({123:123});
-
-     try {
-    const users = await User.find();
-    res.json(users);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-
+    try {
+        const result = await pool.query('SELECT * FROM users ORDER BY id');
+        res.json(result.rows);
+    } catch (error) {
+        console.error('Error fetching users:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
 });
 
-app.get('/api/services', (req, res) => {
+// Получение пользователя по ID
+app.get('/api/users/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const result = await pool.query('SELECT * FROM users WHERE id = $1', [id]);
+        
+        if (result.rows.length === 0) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+        
+        res.json(result.rows[0]);
+    } catch (error) {
+        console.error('Error fetching user:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
 
+// Создание нового пользователя
+app.post('/api/users', async (req, res) => {
+    try {
+        const { name, email, phone, role } = req.body;
+        
+        // Валидация обязательных полей
+        if (!name || !email) {
+            return res.status(400).json({ error: 'Name and email are required' });
+        }
+
+        const result = await pool.query(
+            'INSERT INTO users (name, email, phone, role) VALUES ($1, $2, $3, $4) RETURNING *',
+            [name, email, phone, role || 'client']
+        );
+        
+        res.status(201).json(result.rows[0]);
+    } catch (error) {
+        console.error('Error creating user:', error);
+        
+        // Проверка на уникальность email
+        if (error.code === '23505') {
+            return res.status(400).json({ error: 'Email already exists' });
+        }
+        
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+// Обновление пользователя
+app.put('/api/users/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { name, email, phone, role } = req.body;
+        
+        const result = await pool.query(
+            'UPDATE users SET name = $1, email = $2, phone = $3, role = $4 WHERE id = $5 RETURNING *',
+            [name, email, phone, role, id]
+        );
+        
+        if (result.rows.length === 0) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+        
+        res.json(result.rows[0]);
+    } catch (error) {
+        console.error('Error updating user:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+// Удаление пользователя
+app.delete('/api/users/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const result = await pool.query('DELETE FROM users WHERE id = $1 RETURNING *', [id]);
+        
+        if (result.rows.length === 0) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+        
+        res.json({ message: 'User deleted successfully' });
+    } catch (error) {
+        console.error('Error deleting user:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+// Поиск пользователей по имени или email
+app.get('/api/users/search/:query', async (req, res) => {
+    try {
+        const { query } = req.params;
+        const result = await pool.query(
+            'SELECT * FROM users WHERE name ILIKE $1 OR email ILIKE $2 ORDER BY name',
+            [`%${query}%`, `%${query}%`]
+        );
+        
+        res.json(result.rows);
+    } catch (error) {
+        console.error('Error searching users:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+// Остальные endpoint'ы (services, service/time, etc.)...
+app.get('/api/services', (req, res) => {
     const data = [
         {
             "id": "1",
@@ -56,12 +155,10 @@ app.get('/api/services', (req, res) => {
             "price": "12325.0"
         }
     ];
-
     res.json(data);
 });
 
 app.get('/api/service/time', (req, res) => {
-
     const data = [
         {
             "id": "1",
@@ -82,17 +179,13 @@ app.get('/api/service/time', (req, res) => {
             "time": "16:00"
         }
     ];
-
     res.json(data);
 });
 
 app.get('/api/service/available-times', (req, res) => {
-
     try {
-        // Extract query parameters for filtering
         const { date, serviceId, duration } = req.query;
 
-        // Validate required parameters
         if (!date) {
             return res.status(400).json({
                 error: 'Date parameter is required',
@@ -100,12 +193,6 @@ app.get('/api/service/available-times', (req, res) => {
             });
         }
 
-        // Here you would typically:
-        // 1. Query your database for available time slots
-        // 2. Apply business logic (working hours, appointments, etc.)
-        // 3. Filter based on service duration if provided
-
-        // Example response structure
         const availableTimes = {
             date: date,
             availableSlots: [
@@ -128,15 +215,13 @@ app.get('/api/service/available-times', (req, res) => {
             error: 'Internal server error'
         });
     }
-
 });
 
-// Простой тестовый REST API endpoint
 app.get('/api/test', (req, res) => {
     res.json({ message: 'Сервер работает! Ура!' });
 });
 
-// Обработка WebSocket соединений
+// WebSocket обработчики
 io.on('connection', (socket) => {
     console.log('Пользователь подключился:', socket.id);
 

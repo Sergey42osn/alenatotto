@@ -1,23 +1,42 @@
 // database.js
 const { Pool } = require('pg');
-require('dotenv').config();
+require('dotenv').config(); // Загружаем переменные окружения
 
 const pool = new Pool({
-    user: process.env.DB_USER || 'your_username',
-    host: process.env.DB_HOST || 'localhost',
-    database: process.env.DB_NAME || 'your_database',
-    password: process.env.DB_PASSWORD || 'your_password',
+    user: process.env.DB_USER,
+    host: process.env.DB_HOST,
+    database: process.env.DB_NAME,
+    password: process.env.DB_PASSWORD,
     port: process.env.DB_PORT || 5432,
+    // Дополнительные настройки для production
+    ...(process.env.NODE_ENV === 'production' && {
+        ssl: {
+            rejectUnauthorized: false
+        }
+    })
 });
 
-// Проверка подключения к базе данных
-pool.connect((err, client, release) => {
-    if (err) {
-        console.error('Ошибка подключения к базе данных:', err.stack);
-    } else {
-        console.log('Успешное подключение к базе данных PostgreSQL');
-        release();
-    }
+// Проверка соединения
+pool.on('connect', () => {
+    console.log('Connected to PostgreSQL database');
 });
+
+pool.on('error', (err) => {
+    console.error('Database connection error:', err);
+});
+
+// Функция для проверки соединения
+const testConnection = async () => {
+    try {
+        const client = await pool.connect();
+        console.log('Database connection test successful');
+        client.release();
+    } catch (error) {
+        console.error('Database connection test failed:', error);
+    }
+};
+
+// Тестируем соединение при старте
+testConnection();
 
 module.exports = pool;
