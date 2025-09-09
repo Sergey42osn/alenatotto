@@ -66,6 +66,51 @@ app.get('/api/service/time', (req, res) => {
     res.json(data);
 });
 
+app.get('/api/service/available-times', (req, res) => {
+
+    try {
+        // Extract query parameters for filtering
+        const { date, serviceId, duration } = req.query;
+
+        // Validate required parameters
+        if (!date) {
+            return res.status(400).json({
+                error: 'Date parameter is required',
+                example: '/api/service/available-times?date=2024-01-15'
+            });
+        }
+
+        // Here you would typically:
+        // 1. Query your database for available time slots
+        // 2. Apply business logic (working hours, appointments, etc.)
+        // 3. Filter based on service duration if provided
+
+        // Example response structure
+        const availableTimes = {
+            date: date,
+            availableSlots: [
+                "09:00", "09:30", "10:00", "10:30",
+                "11:00", "14:00", "14:30", "15:00"
+            ],
+            serviceId: serviceId || 'default',
+            duration: duration || 30
+        };
+
+        res.json({
+            success: true,
+            data: availableTimes
+        });
+
+    } catch (error) {
+        console.error('Error fetching available times:', error);
+        res.status(500).json({
+            success: false,
+            error: 'Internal server error'
+        });
+    }
+
+});
+
 // Простой тестовый REST API endpoint
 app.get('/api/test', (req, res) => {
     res.json({ message: 'Сервер работает! Ура!' });

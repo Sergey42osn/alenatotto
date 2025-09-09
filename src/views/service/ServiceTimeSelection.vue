@@ -92,14 +92,8 @@ export default {
             availableTimes: [],
             loading: false,
             error: null,
-            // Пример данных о доступном времени (в реальности будут приходить с сервера)
-            timeAvailability: {
-                '2023-10-15': ['09:00', '10:30', '14:00', '15:30'],
-                '2023-10-16': ['10:00', '11:30', '16:00'],
-                '2023-10-17': ['09:30', '11:00', '13:30', '15:00', '16:30'],
-                '2023-10-18': ['10:30', '12:00', '14:30'],
-                '2023-10-19': ['09:00', '10:00', '11:00', '14:00', '15:00', '16:00']
-            }
+            selectedService: null,
+            timeAvailability: {}
         };
     },
     computed: {
@@ -130,16 +124,12 @@ export default {
             const year = this.currentMonth.getFullYear();
             const month = this.currentMonth.getMonth();
 
-            // Первый день месяца
             const firstDay = new Date(year, month, 1);
-            // Последний день месяца
             const lastDay = new Date(year, month + 1, 0);
 
-            // Начало календаря (понедельник недели, в которой первый день месяца)
             const startDay = new Date(firstDay);
             startDay.setDate(firstDay.getDate() - (firstDay.getDay() === 0 ? 6 : firstDay.getDay() - 1));
 
-            // Конец календаря (воскресенье недели, в которой последний день месяца)
             const endDay = new Date(lastDay);
             endDay.setDate(lastDay.getDate() + (7 - (lastDay.getDay() === 0 ? 7 : lastDay.getDay())));
 
@@ -175,8 +165,9 @@ export default {
             });
         }
     },
-    mounted() {
-        // Устанавливаем первую доступную дату по умолчанию
+    async mounted() {
+        await this.loadSelectedService();
+
         if (this.quickDates.length > 0) {
             this.selectDate(this.quickDates[0].date);
         }
@@ -188,35 +179,58 @@ export default {
         getWeekday(date) {
             return date.toLocaleDateString('ru-RU', { weekday: 'short' });
         },
-        selectDate(date) {
+        async selectDate(date) {
             this.selectedDate = date;
             this.selectedTime = null;
-            this.fetchAvailableTimes();
+            await this.fetchAvailableTimes();
         },
         selectTime(time) {
-            if (this.isTimeAvailable(time)) {
-                this.selectedTime = time;
-            }
+            this.selectedTime = time;
         },
-        isTimeAvailable(time) {
-            // В реальном приложении здесь будет проверка доступности времени
-            return this.timeAvailability[this.selectedDate]?.includes(time) || false;
+        async loadSelectedService() {
+            try {
+                const savedService = localStorage.getItem('selectedService');
+                if (savedService) {
+                    this.selectedService = JSON.parse(savedService);
+                }
+            } catch (error) {
+                console.error('Ошибка загрузки услуги:', error);
+            }
         },
         async fetchAvailableTimes() {
             this.loading = true;
             this.error = null;
 
             try {
-                // Имитация запроса к API
-                await new Promise(resolve => setTimeout(resolve, 800));
+                // Запрос к серверу для получения доступного времени
+                const response = await axios.get(`http://localhost:3000/api/service/available-times`, {
+                    params: {
+                        date: this.selectedDate,
+                        serviceId: this.selectedService.id
+                    }
+                });
 
-                // В реальном приложении здесь будет запрос к серверу
-                this.availableTimes = this.timeAvailability[this.selectedDate] || [];
+                this.availableTimes = response.data.times || [];
             } catch (err) {
                 this.error = 'Не удалось загрузить доступное время';
                 console.error('Ошибка загрузки времени:', err);
             } finally {
                 this.loading = false;
+            }
+        },
+        async fetchTodaysAvailability() {
+            try {
+                const today = this.formatDate(new Date());
+                const response = await axios.get(`http://localhost:3000/api/availability`, {
+                    params: {
+                        date: today,
+                        serviceId: this.selectedService.id
+                    }
+                });
+
+                this.timeAvailability[today] = response.data.times || [];
+            } catch (error) {
+                console.error('Ошибка загрузки доступности на сегодня:', error);
             }
         },
         prevMonth() {
@@ -233,10 +247,22 @@ export default {
                 1
             );
         },
+        goBack() {
+            window.history.back();
+        },
         confirmSelection() {
             if (this.selectedDate && this.selectedTime) {
+                // Сохранение выбранного времени
+                const appointment = {
+                    service: this.selectedService,
+                    date: this.selectedDate,
+                    time: this.selectedTime
+                };
+
+                localStorage.setItem('appointment', JSON.stringify(appointment));
+
                 alert(`Запись подтверждена на ${this.formattedSelectedDate} в ${this.selectedTime}`);
-                // Здесь будет переход к следующему шагу или отправка данных
+                // Здесь будет переход к следующему шагу
             }
         }
     }
@@ -244,7 +270,6 @@ export default {
 </script>
 
 <style scoped>
-
 .time-selection {
     max-width: 800px;
     margin: 0 auto;
