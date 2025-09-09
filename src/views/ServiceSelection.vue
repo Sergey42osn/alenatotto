@@ -42,6 +42,7 @@
 
 <script>
 import axios from 'axios'
+import { api } from '@/services/axios'
 
 export default {
   name: 'ServiceSelection',
@@ -54,6 +55,7 @@ export default {
     }
   },
   async mounted() {
+
     await this.fetchServices()
 
     // Восстанавливаем выбранную услугу при загрузке страницы
@@ -69,7 +71,7 @@ export default {
       this.error = null
 
       try {
-        const response = await axios.get('http://localhost:3000/api/services')
+        const response = await api.get('/services')
         this.services = response.data
 
       } catch (err) {

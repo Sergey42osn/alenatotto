@@ -80,6 +80,7 @@
 <script>
 
 import axios from 'axios'
+import { api } from '@/services/axios'
 
 export default {
     name: 'ServiceTimeSelection',
@@ -203,7 +204,7 @@ export default {
 
             try {
                 // Запрос к серверу для получения доступного времени
-                const response = await axios.get(`http://localhost:3000/api/service/available-times`, {
+                const response = await api.get(`/service/available-times`, {
                     params: {
                         date: this.selectedDate,
                         serviceId: this.selectedService.id
@@ -221,7 +222,7 @@ export default {
         async fetchTodaysAvailability() {
             try {
                 const today = this.formatDate(new Date());
-                const response = await axios.get(`http://localhost:3000/api/availability`, {
+                const response = await api.get(`/availability`, {
                     params: {
                         date: today,
                         serviceId: this.selectedService.id
