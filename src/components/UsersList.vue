@@ -11,6 +11,7 @@
 import { api } from '@/services/axios'
 
 export default {
+    name: 'UsersList',
   data() {
     return {
       users: []

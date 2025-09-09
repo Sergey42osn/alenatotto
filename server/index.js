@@ -2,6 +2,8 @@ const express = require('express');
 const http = require('http');
 const socketIo = require('socket.io');
 const cors = require('cors');
+//const User = require('../models/User');
+const pool = require('./database');
 
 const app = express();
 const server = http.createServer(app);
@@ -17,27 +19,22 @@ const io = socketIo(server, {
 app.use(cors()); // Разрешаем запросы с любого origin (для разработки)
 app.use(express.json()); // Чтобы сервер мог читать JSON из тела запросов
 
-app.get('/api/users', (req, res) => {
+/*app.use((req, res, next) => {
+    req.db = pool;
+    next();
+});*/
 
-    const data = [
-        {
-            "id": "1",
-            "title": 'Первая услуга',
-            "price": "1200.0"
-        },
-        {
-            "id": "2",
-            "title": '2 услуга',
-            "price": "12.0"
-        },
-        {
-            "id": "3",
-            "title": '3 услуга',
-            "price": "12325.0"
-        }
-    ];
+app.get('/api/users', async (req, res) => {
 
-    res.json(data);
+    res({123:123});
+
+     try {
+    const users = await User.find();
+    res.json(users);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+
 });
 
 app.get('/api/services', (req, res) => {
