@@ -40,6 +40,32 @@ app.get('/api/services', (req, res) => {
     res.json(data);
 });
 
+app.get('/api/service/time', (req, res) => {
+
+    const data = [
+        {
+            "id": "1",
+            "title": 'Первая услуга',
+            "price": "1200.0",
+            "time": "10:00"
+        },
+        {
+            "id": "2",
+            "title": '2 услуга',
+            "price": "12.0",
+            "time": "12:00"
+        },
+        {
+            "id": "3",
+            "title": '3 услуга',
+            "price": "12325.0",
+            "time": "16:00"
+        }
+    ];
+
+    res.json(data);
+});
+
 // Простой тестовый REST API endpoint
 app.get('/api/test', (req, res) => {
     res.json({ message: 'Сервер работает! Ура!' });
