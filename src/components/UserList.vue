@@ -8,7 +8,7 @@
 </template>
 
 <script>
-import axios from 'axios';
+import { api } from '@/services/axios'
 
 export default {
   data() {
@@ -18,7 +18,7 @@ export default {
   },
   async mounted() {
     try {
-      const response = await axios.get('/users');
+      const response = await api.get('/users');
       this.users = response.data;
     } catch (error) {
       console.error('Error fetching users:', error);

@@ -3,6 +3,7 @@ import HomePage from '@/views/HomePage.vue'
 import ServiceSelection from '@/views/ServiceSelection.vue'
 import TimeSelection from '@/views/TimeSelection.vue'
 import SrviceTimeSelection from '@/views/service/ServiceTimeSelection.vue'
+import UserList from '@/components/UserList.vue'
 
 const routes = [
   {
@@ -28,6 +29,12 @@ const routes = [
     name: 'SrviceTimeSelection',
     component: SrviceTimeSelection,
     meta: { title: 'Выбор времени услуги' }
+  },
+  {
+    path: '/users',
+    name: 'Users',
+    component: UserList,
+    meta: { title: 'Пользователи' }
   }
 ]
 

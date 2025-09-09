@@ -79,7 +79,6 @@
 
 <script>
 
-import axios from 'axios'
 import { api } from '@/services/axios'
 
 export default {

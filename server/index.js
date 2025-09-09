@@ -17,6 +17,29 @@ const io = socketIo(server, {
 app.use(cors()); // Разрешаем запросы с любого origin (для разработки)
 app.use(express.json()); // Чтобы сервер мог читать JSON из тела запросов
 
+app.get('/api/users', (req, res) => {
+
+    const data = [
+        {
+            "id": "1",
+            "title": 'Первая услуга',
+            "price": "1200.0"
+        },
+        {
+            "id": "2",
+            "title": '2 услуга',
+            "price": "12.0"
+        },
+        {
+            "id": "3",
+            "title": '3 услуга',
+            "price": "12325.0"
+        }
+    ];
+
+    res.json(data);
+});
+
 app.get('/api/services', (req, res) => {
 
     const data = [
